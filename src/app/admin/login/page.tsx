@@ -1,12 +1,16 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { getSafeAdminPath } from "@/lib/admin-navigation";
 import { createClient } from "@/lib/supabase/client";
 
-export default function AdminLoginPage() {
+function AdminLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const nextPath = getSafeAdminPath(searchParams.get("next"));
+  const isPosLogin = nextPath.split(/[?#]/, 1)[0] === "/admin/pos";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +42,9 @@ export default function AdminLoginPage() {
         .eq("id", data.user.id)
         .maybeSingle();
 
-      const allowedRoles = ["owner", "admin", "staff"];
+      const allowedRoles = isPosLogin
+        ? ["owner", "admin"]
+        : ["owner", "admin", "staff"];
 
       if (
         profileError ||
@@ -50,7 +56,7 @@ export default function AdminLoginPage() {
         return;
       }
 
-      router.replace("/admin");
+      router.replace(nextPath);
       router.refresh();
     } catch {
       setErrorMessage("Something went wrong. Please try again.");
@@ -151,5 +157,13 @@ export default function AdminLoginPage() {
 
       </div>
     </main>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense fallback={<main className="min-h-screen bg-[#071426]" />}>
+      <AdminLoginForm />
+    </Suspense>
   );
 }

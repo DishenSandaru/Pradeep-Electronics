@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import StoreShell from "@/components/storefront/StoreShell";
 import { useState, type FormEvent } from "react";
 
 type OrderItem = {
@@ -156,39 +157,13 @@ export default function TrackOrderPage() {
   const progress = order ? getProgress(order) : [];
 
   return (
-    <main className="min-h-screen bg-[#F5F6F8] text-[#10233B]">
-      <div className="bg-[#071426] px-4 py-2 text-center text-xs text-white">
-        Your Trusted Electronics Partner – Ratnapura, Sri Lanka
-      </div>
+    <StoreShell>
 
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-5">
-          <Link href="/" className="min-w-0">
-            <h1 className="text-lg font-bold tracking-wide">
-              PRADEEP RADIO ELECTRONICS
-            </h1>
-            <p className="mt-1 text-xs text-gray-500">
-              & SASANDI ENTERPRISES
-            </p>
-          </Link>
-
-          <Link
-            href="/shop"
-            className="shrink-0 rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium hover:border-[#D5A84B]"
-          >
-            Shop
-          </Link>
-        </div>
-      </header>
-
-      <section className="bg-[#10233B] px-5 py-12 text-center text-white sm:py-16">
-        <p className="text-sm font-semibold tracking-[0.2em] text-[#D5A84B]">
-          ORDER SUPPORT
-        </p>
-        <h2 className="mt-4 text-3xl font-bold sm:text-4xl">
+      <section className="sf-glow border-b border-gold/20 px-5 py-14 text-center sm:py-20">
+        <h1 className="mt-4 sf-display text-3xl sm:text-4xl">
           Track Your Order
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-gray-300">
+        </h1>
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-mist">
           Enter your order number and the phone number used when placing your
           order to check its latest status.
         </p>
@@ -196,18 +171,19 @@ export default function TrackOrderPage() {
 
       <div className="mx-auto max-w-4xl px-5 py-10 sm:py-14">
         {/* Search Form */}
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
-          <h3 className="text-xl font-semibold">Find Your Order</h3>
-          <p className="mt-2 text-sm text-gray-500">
+        <section className="sf-card p-6 shadow-sm sm:p-8">
+          <h2 className="text-xl font-semibold">Find Your Order</h2>
+          <p className="mt-2 text-sm text-mist">
             Both details must match the original order.
           </p>
 
           <form onSubmit={handleSearch} className="mt-6 space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label htmlFor="orderNumber" className="mb-2 block text-sm font-medium">
                 Order Number *
               </label>
               <input
+                id="orderNumber"
                 required
                 value={orderNumber}
                 onChange={(event) =>
@@ -215,29 +191,30 @@ export default function TrackOrderPage() {
                 }
                 placeholder="Example: PRE-8364DEB2BE"
                 maxLength={14}
-                className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm uppercase outline-none focus:border-[#D5A84B] focus:ring-2 focus:ring-[#D5A84B]/20"
+                className="sf-input uppercase placeholder:normal-case"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium">
+              <label htmlFor="phone" className="mb-2 block text-sm font-medium">
                 Phone Number *
               </label>
               <input
+                id="phone"
                 required
                 type="tel"
                 value={phone}
                 onChange={(event) => setPhone(event.target.value)}
                 placeholder="Enter the phone number used for the order"
-                className="w-full rounded-lg border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#D5A84B] focus:ring-2 focus:ring-[#D5A84B]/20"
+                className="sf-input"
               />
-              <p className="mt-2 text-xs text-gray-400">
+              <p className="mt-2 text-xs text-dim">
                 You can enter your number with or without the Sri Lankan country code.
               </p>
             </div>
 
             {errorMessage && (
-              <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+              <div role="alert" className="sf-notice sf-notice-bad p-4 text-sm text-bad">
                 {errorMessage}
               </div>
             )}
@@ -245,7 +222,7 @@ export default function TrackOrderPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-xl bg-[#D5A84B] px-6 py-4 text-sm font-bold text-[#071426] transition hover:bg-[#E6BD68] disabled:cursor-not-allowed disabled:opacity-50"
+              className="sf-btn sf-btn-gold w-full"
             >
               {loading ? "Checking Your Order..." : "Track Order"}
             </button>
@@ -256,38 +233,35 @@ export default function TrackOrderPage() {
         {order && (
           <section className="mt-8 space-y-6">
             {/* Order Header */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
+            <div className="sf-card p-6 sm:p-8">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
                 <div>
-                  <p className="text-xs font-semibold tracking-wider text-[#B58A36]">
-                    ORDER INFORMATION
-                  </p>
-                  <h3 className="mt-2 break-all text-2xl font-bold">
+                  <h2 className="mt-2 break-all text-2xl font-bold">
                     {order.order_number}
-                  </h3>
-                  <p className="mt-2 text-xs text-gray-500">
+                  </h2>
+                  <p className="mt-2 text-xs text-mist">
                     Placed on {formatDate(order.created_at)}
                   </p>
                 </div>
 
                 <span
-                  className={`inline-flex w-fit rounded-full px-4 py-2 text-xs font-bold ${
+                  className={`inline-flex w-fit px-4 py-2 text-xs font-bold ${
                     order.order_status === "delivered"
-                      ? "bg-green-50 text-green-700"
+                      ? "bg-[rgba(134,217,168,0.12)] text-ok"
                       : order.order_status === "cancelled"
-                        ? "bg-red-50 text-red-700"
+                        ? "bg-[rgba(255,167,156,0.12)] text-bad"
                         : order.order_status === "pending"
-                          ? "bg-amber-50 text-amber-700"
-                          : "bg-blue-50 text-blue-700"
+                          ? "bg-[rgba(240,198,116,0.12)] text-mist"
+                          : "bg-[rgba(216,203,184,0.12)] text-info"
                   }`}
                 >
                   {readable(order.order_status)}
                 </span>
               </div>
 
-              <div className="mt-6 grid gap-4 border-t border-gray-100 pt-6 sm:grid-cols-2">
+              <div className="mt-6 grid gap-4 border-t border-line pt-6 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs text-gray-500">Delivery Method</p>
+                  <p className="text-xs text-mist">Delivery Method</p>
                   <p className="mt-1 text-sm font-semibold">
                     {order.delivery_method === "pickup"
                       ? "Shop Pickup"
@@ -296,7 +270,7 @@ export default function TrackOrderPage() {
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-500">Payment Method</p>
+                  <p className="text-xs text-mist">Payment Method</p>
                   <p className="mt-1 text-sm font-semibold">
                     {order.payment_method
                       ? readable(order.payment_method)
@@ -305,14 +279,14 @@ export default function TrackOrderPage() {
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-500">Payment Status</p>
+                  <p className="text-xs text-mist">Payment Status</p>
                   <p className="mt-1 text-sm font-semibold">
                     {readable(order.payment_status)}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-500">Last Updated</p>
+                  <p className="text-xs text-mist">Last Updated</p>
                   <p className="mt-1 text-sm font-semibold">
                     {formatDate(order.updated_at)}
                   </p>
@@ -321,15 +295,15 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Progress */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-              <h3 className="text-lg font-semibold">Order Progress</h3>
+            <div className="sf-card p-6 sm:p-8">
+              <h2 className="text-lg font-semibold">Order Progress</h2>
 
               {order.order_status === "cancelled" ? (
-                <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-5">
-                  <p className="font-semibold text-red-700">
+                <div className="mt-5 sf-notice sf-notice-bad p-5">
+                  <p className="font-semibold text-bad">
                     This order has been cancelled.
                   </p>
-                  <p className="mt-2 text-sm leading-6 text-red-600">
+                  <p className="mt-2 text-sm leading-6 text-bad">
                     Please contact our shop if you need further information.
                   </p>
                 </div>
@@ -339,10 +313,10 @@ export default function TrackOrderPage() {
                     <div key={stage.label} className="flex gap-4">
                       <div className="flex flex-col items-center">
                         <div
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center text-sm font-bold ${
                             stage.completed
-                              ? "bg-[#D5A84B] text-[#071426]"
-                              : "border-2 border-gray-200 bg-white text-gray-400"
+                              ? "bg-gold text-night"
+                              : "border-2 border-line bg-panel text-dim"
                           }`}
                         >
                           {stage.completed ? "✓" : index + 1}
@@ -351,7 +325,7 @@ export default function TrackOrderPage() {
                         {index !== progress.length - 1 && (
                           <div
                             className={`mt-2 min-h-8 w-0.5 ${
-                              stage.completed ? "bg-[#D5A84B]" : "bg-gray-200"
+                              stage.completed ? "bg-gold" : "bg-line"
                             }`}
                           />
                         )}
@@ -361,16 +335,16 @@ export default function TrackOrderPage() {
                         <p
                           className={`text-sm font-semibold ${
                             stage.current
-                              ? "text-[#B58A36]"
+                              ? "text-gold-light"
                               : stage.completed
-                                ? "text-[#10233B]"
-                                : "text-gray-400"
+                                ? "text-snow"
+                                : "text-dim"
                           }`}
                         >
                           {stage.label}
                           {stage.current ? " · Current Status" : ""}
                         </p>
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-mist">
                           {stage.description}
                         </p>
                       </div>
@@ -380,11 +354,11 @@ export default function TrackOrderPage() {
               )}
 
               {order.order_status === "pending" && (
-                <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-sm font-semibold text-amber-800">
+                <div className="mt-5 sf-notice p-4">
+                  <p className="text-sm font-semibold text-warn">
                     Awaiting shop confirmation
                   </p>
-                  <p className="mt-2 text-xs leading-5 text-amber-700">
+                  <p className="mt-2 text-xs leading-5 text-mist">
                     Our team will review product availability and contact you.
                     Stock has not been reserved yet.
                   </p>
@@ -393,25 +367,25 @@ export default function TrackOrderPage() {
             </div>
 
             {/* Order Items */}
-            <div className="rounded-2xl border border-gray-200 bg-white p-6 sm:p-8">
-              <h3 className="text-lg font-semibold">Ordered Products</h3>
+            <div className="sf-card p-6 sm:p-8">
+              <h2 className="text-lg font-semibold">Ordered Products</h2>
 
               <div className="mt-5 space-y-4">
                 {order.items.map((item, index) => (
                   <div
                     key={`${item.product_sku ?? item.product_name}-${index}`}
-                    className="flex flex-col gap-3 border-b border-gray-100 pb-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div>
                       <p className="text-sm font-semibold">
                         {item.product_name}
                       </p>
                       {item.product_sku && (
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-mist">
                           SKU: {item.product_sku}
                         </p>
                       )}
-                      <p className="mt-1 text-xs text-gray-500">
+                      <p className="mt-1 text-xs text-mist">
                         Quantity: {item.quantity} × {formatPrice(Number(item.unit_price))}
                       </p>
                     </div>
@@ -424,19 +398,19 @@ export default function TrackOrderPage() {
               </div>
 
               <div className="mt-5 space-y-3 text-sm">
-                <div className="flex justify-between gap-4 text-gray-500">
+                <div className="flex justify-between gap-4 text-mist">
                   <span>Subtotal</span>
                   <span>{formatPrice(Number(order.subtotal))}</span>
                 </div>
 
-                <div className="flex justify-between gap-4 text-gray-500">
+                <div className="flex justify-between gap-4 text-mist">
                   <span>Delivery Fee</span>
                   <span>{formatPrice(Number(order.delivery_fee))}</span>
                 </div>
 
-                <div className="flex justify-between gap-4 border-t border-gray-100 pt-4 font-bold">
+                <div className="flex justify-between gap-4 border-t border-line pt-4 font-bold">
                   <span>Order Total</span>
-                  <span className="text-xl text-[#10233B]">
+                  <span className="text-xl text-snow">
                     {formatPrice(Number(order.total_amount))}
                   </span>
                 </div>
@@ -449,7 +423,7 @@ export default function TrackOrderPage() {
                 setOrder(null);
                 setErrorMessage("");
               }}
-              className="w-full rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-semibold hover:border-[#D5A84B]"
+              className="sf-btn sf-btn-line w-full"
             >
               Track Another Order
             </button>
@@ -459,17 +433,13 @@ export default function TrackOrderPage() {
         <div className="mt-8 text-center">
           <Link
             href="/shop"
-            className="text-sm font-semibold text-[#B58A36] hover:underline"
+            className="text-sm font-semibold text-gold-light hover:underline"
           >
             Continue Shopping →
           </Link>
         </div>
       </div>
 
-      <footer className="bg-[#071426] px-5 py-8 text-center text-xs text-gray-500">
-        © 2026 Pradeep Radio Electronics & Sasandi Enterprises.
-        All rights reserved.
-      </footer>
-    </main>
+    </StoreShell>
   );
 }

@@ -32,7 +32,7 @@ export default function AccountLogoutButton() {
       type="button"
       onClick={handleLogout}
       disabled={loading}
-      className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-medium transition hover:border-red-400 hover:text-red-600 disabled:opacity-50"
+      className="sf-btn sf-btn-line shrink-0 self-start disabled:opacity-50"
     >
       {loading ? "Signing out..." : "Logout"}
     </button>

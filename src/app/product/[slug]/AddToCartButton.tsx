@@ -13,9 +13,15 @@ type Props = {
     imageUrl: string | null;
   };
   inStock: boolean;
+  /** Product cards: outline-free button with no extra link below it. */
+  compact?: boolean;
 };
 
-export default function AddToCartButton({ product, inStock }: Props) {
+export default function AddToCartButton({
+  product,
+  inStock,
+  compact = false,
+}: Props) {
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
 
@@ -50,26 +56,28 @@ export default function AddToCartButton({ product, inStock }: Props) {
         type="button"
         disabled={!inStock}
         onClick={handleAddToCart}
-        className="w-full rounded-xl bg-[#D5A84B] px-6 py-4 text-sm font-bold text-[#071426] transition hover:bg-[#E6BD68] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
+        className={`sf-btn sf-btn-gold w-full ${compact ? "" : "!min-h-13"}`}
       >
         {!inStock
           ? "Out of Stock"
           : added
-            ? "✓ Added to Cart"
+            ? compact
+              ? "Added. Add another?"
+              : "✓ Added to Cart"
             : "Add to Cart"}
       </button>
 
-      {added && (
+      {added && !compact && (
         <a
           href="/cart"
-          className="mt-3 block text-center text-sm font-medium text-[#B58A36] hover:underline"
+          className="mt-3 block text-center text-sm font-medium text-gold-light hover:underline"
         >
           View Shopping Cart →
         </a>
       )}
 
       {error && (
-        <p className="mt-3 text-center text-sm text-red-600">
+        <p role="alert" className="mt-3 text-center text-sm text-bad">
           {error}
         </p>
       )}

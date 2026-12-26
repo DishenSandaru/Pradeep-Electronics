@@ -1,8 +1,8 @@
-
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import ReceiptDocument, { type ReceiptData } from "@/components/ReceiptDocument";
 
 type Product = {
   id: string;
@@ -104,6 +104,36 @@ function readableStatus(status: string) {
   return status.replaceAll("_", " ").toUpperCase();
 }
 
+function getPaymentMethodLabel(method?: string | null) {
+  if (method === "cod") return "Cash on Delivery";
+  if (method === "card") return "Online Card";
+  if (method === "bank_transfer") return "Bank Transfer";
+  return "Not selected";
+}
+
+function formatDeliveryAddress(
+  method: "delivery" | "pickup",
+  rawAddress: Record<string, unknown> | null | undefined
+) {
+  if (method !== "delivery" || !rawAddress) return null;
+  const parts = [
+    rawAddress.address,
+    rawAddress.city,
+    rawAddress.postal_code,
+  ]
+    .map((v) => String(v ?? "").trim())
+    .filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : null;
+}
+
+function normalizeWhatsAppPhone(phone: string) {
+  const digits = phone.replace(/\D/g, "");
+  if (!digits || digits === "0000000000") return "";
+  if (digits.startsWith("94")) return digits;
+  if (digits.startsWith("0")) return `94${digits.slice(1)}`;
+  return `94${digits}`;
+}
+
 export default function OrdersManager() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
@@ -132,6 +162,15 @@ export default function OrdersManager() {
 
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
+  // Invoice Preview / PDF / WhatsApp state
+  const [activeInvoiceOrder, setActiveInvoiceOrder] = useState<Order | null>(
+    null
+  );
+  const [invoicePaperWidth, setInvoicePaperWidth] = useState<"80mm" | "A4">(
+    "A4"
+  );
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -514,9 +553,160 @@ export default function OrdersManager() {
     return "Website";
   }
 
+  function buildReceiptForOrder(order: Order): ReceiptData {
+    const items = orderItemsByOrder[order.id] ?? [];
+    const addressText = formatDeliveryAddress(
+      order.delivery_method,
+      order.delivery_address
+    );
+
+    return {
+      mode: "online_bank_transfer",
+      orderNumber: order.order_number,
+      date: order.created_at,
+      customerName: order.customer_name,
+      customerPhone: order.customer_phone,
+      deliveryMethod: order.delivery_method,
+      deliveryAddress: addressText,
+      items: items.map((item) => ({
+        name: item.product_name,
+        sku: item.product_sku,
+        quantity: item.quantity,
+        unitPrice: Number(item.unit_price),
+        lineTotal: Number(item.line_total),
+      })),
+      subtotal: Number(order.subtotal),
+      deliveryFee: Number(order.delivery_fee),
+      totalAmount: Number(order.total_amount),
+      paymentMethodLabel: getPaymentMethodLabel(order.payment_method),
+      paymentStatus: order.payment_status,
+    };
+  }
+
+  function openInvoicePreview(order: Order) {
+    setActiveInvoiceOrder(order);
+  }
+
+  function handlePrintInvoice() {
+    window.print();
+  }
+
+  async function handleDownloadInvoicePdf(order: Order) {
+    setActiveInvoiceOrder(order);
+    setDownloadingPdf(true);
+    setErrorMessage("");
+
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 120));
+
+      const element = document.getElementById("orders-invoice-preview");
+      if (!element) throw new Error("Invoice preview not found.");
+
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+      ]);
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+      });
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf =
+        invoicePaperWidth === "80mm"
+          ? new jsPDF({
+              orientation: "portrait",
+              unit: "mm",
+              format: [80, Math.max(120, (canvas.height * 80) / canvas.width)],
+            })
+          : new jsPDF({
+              orientation: "portrait",
+              unit: "mm",
+              format: "a4",
+            });
+
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = (canvas.height * pageWidth) / canvas.width;
+      pdf.addImage(imgData, "PNG", 0, 0, pageWidth, pageHeight);
+      pdf.save(`${order.order_number}-invoice.pdf`);
+    } catch {
+      window.print();
+    } finally {
+      setDownloadingPdf(false);
+    }
+  }
+
+  function handleSendWhatsAppInvoice(order: Order) {
+    const phone = normalizeWhatsAppPhone(order.customer_phone);
+    const items = orderItemsByOrder[order.id] ?? [];
+    const paymentLabel = getPaymentMethodLabel(order.payment_method);
+    const isPaid = order.payment_status === "paid";
+    const addressText = formatDeliveryAddress(
+      order.delivery_method,
+      order.delivery_address
+    );
+
+    const itemLines = items
+      .map(
+        (item) =>
+          `• ${item.product_name} x${item.quantity} — ${money(item.line_total)}`
+      )
+      .join("\n");
+
+    const message = [
+      `Hello ${order.customer_name},`,
+      isPaid
+        ? `Thank you for your payment with *Pradeep Radio Electronics & Sasandi Enterprises*.`
+        : `Here is your invoice from *Pradeep Radio Electronics & Sasandi Enterprises*.`,
+      ``,
+      `*Invoice / Order:* ${order.order_number}`,
+      `*Payment:* ${paymentLabel} (${order.payment_status.replaceAll("_", " ")})`,
+      addressText ? `*Delivery Address:* ${addressText}` : "",
+      itemLines ? `*Items:*\n${itemLines}` : "",
+      `*Total:* ${money(order.total_amount)}`,
+      ``,
+      `Please find your invoice PDF attached (downloaded from admin panel).`,
+    ]
+      .filter((line) => line !== "")
+      .join("\n");
+
+    const url = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  const activeReceipt = activeInvoiceOrder
+    ? buildReceiptForOrder(activeInvoiceOrder)
+    : null;
+
   return (
     <main className="min-h-screen bg-[#071426] px-4 py-8 text-white sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+      <style jsx global>{`
+        @media print {
+          body * {
+            visibility: hidden !important;
+          }
+          #orders-print-portal,
+          #orders-print-portal * {
+            visibility: visible !important;
+          }
+          #orders-print-portal {
+            position: fixed !important;
+            inset: 0 !important;
+            background: #ffffff !important;
+            display: flex !important;
+            justify-content: center !important;
+            align-items: flex-start !important;
+            padding: 0 !important;
+            z-index: 99999 !important;
+          }
+        }
+      `}</style>
+
+      <div className="mx-auto max-w-7xl print:hidden">
 
         <div className="mb-8">
           <a href="/admin" className="text-sm text-[#D5A84B] hover:underline">
@@ -936,6 +1126,10 @@ export default function OrdersManager() {
                 const isExpanded = expandedOrderId === order.id;
                 const nextAction = getNextActionLabel(order);
                 const isWorking = workingOrderId === order.id;
+                const formattedAddress = formatDeliveryAddress(
+                  order.delivery_method,
+                  order.delivery_address
+                );
 
                 return (
                   <article
@@ -979,9 +1173,7 @@ export default function OrdersManager() {
                         <p className="mt-3 text-sm text-gray-400">
                           Payment:{" "}
                           <span className="text-gray-200">
-                            {order.payment_method
-                              ? order.payment_method.replaceAll("_", " ")
-                              : "Not selected"}
+                            {getPaymentMethodLabel(order.payment_method)}
                           </span>
                           {" · "}
                           <span className="text-gray-200">
@@ -1072,7 +1264,7 @@ export default function OrdersManager() {
                           <div className="mt-4 rounded-lg bg-[#10233B] p-3">
                             <p className="text-xs text-gray-400">Delivery Address</p>
                             <p className="mt-1 text-sm">
-                              {String(order.delivery_address?.address ?? "Not provided")}
+                              {formattedAddress ?? "Not provided"}
                             </p>
                           </div>
                         )}
@@ -1122,6 +1314,32 @@ export default function OrdersManager() {
                         </button>
                       )}
 
+                      {/* Invoice Preview / PDF / WhatsApp */}
+                      <button
+                        type="button"
+                        onClick={() => openInvoicePreview(order)}
+                        className="rounded-lg border border-[#D5A84B]/50 px-4 py-2 text-xs font-semibold text-[#D5A84B] hover:bg-[#D5A84B]/10"
+                      >
+                        Preview Invoice
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={downloadingPdf}
+                        onClick={() => void handleDownloadInvoicePdf(order)}
+                        className="rounded-lg border border-white/15 px-4 py-2 text-xs font-medium text-gray-200 hover:border-[#D5A84B] hover:text-[#D5A84B] disabled:opacity-40"
+                      >
+                        {downloadingPdf ? "PDF..." : "Download PDF"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleSendWhatsAppInvoice(order)}
+                        className="rounded-lg bg-emerald-600/20 px-4 py-2 text-xs font-semibold text-emerald-300 border border-emerald-500/30 hover:bg-emerald-600/30"
+                      >
+                        WhatsApp Invoice
+                      </button>
+
                     </div>
 
                   </article>
@@ -1133,10 +1351,86 @@ export default function OrdersManager() {
         </section>
 
         <p className="mt-7 text-center text-xs text-gray-500">
-          Pradeep Radio Electronics & Sasandi Enterprises
+          Pradeep Radio Electronics &amp; Sasandi Enterprises
         </p>
 
       </div>
+
+      {/* Invoice Modal + Print Portal */}
+      {activeInvoiceOrder && activeReceipt && (
+        <div
+          id="orders-print-portal"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
+          <div className="max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-white/15 bg-[#10233B] p-5 text-white shadow-2xl print:max-h-none print:w-auto print:overflow-visible print:border-0 print:bg-transparent print:p-0 print:shadow-none">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <div>
+                <h3 className="text-base font-bold">
+                  Invoice — {activeInvoiceOrder.order_number}
+                </h3>
+                <p className="text-xs text-gray-400">
+                  {getPaymentMethodLabel(activeInvoiceOrder.payment_method)} ·{" "}
+                  {readableStatus(activeInvoiceOrder.payment_status)}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={invoicePaperWidth}
+                  onChange={(e) =>
+                    setInvoicePaperWidth(e.target.value as "80mm" | "A4")
+                  }
+                  className="rounded-lg border border-white/15 bg-[#071426] px-3 py-2 text-xs text-white outline-none focus:border-[#D5A84B]"
+                >
+                  <option value="A4">A4 Sheet</option>
+                  <option value="80mm">80mm Thermal</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={handlePrintInvoice}
+                  className="rounded-lg bg-[#D5A84B] px-3.5 py-2 text-xs font-bold text-[#071426] hover:bg-[#E6BD68]"
+                >
+                  Print
+                </button>
+
+                <button
+                  type="button"
+                  disabled={downloadingPdf}
+                  onClick={() => void handleDownloadInvoicePdf(activeInvoiceOrder)}
+                  className="rounded-lg border border-[#D5A84B] px-3.5 py-2 text-xs font-semibold text-[#D5A84B] hover:bg-[#D5A84B]/10 disabled:opacity-40"
+                >
+                  {downloadingPdf ? "Generating..." : "Download PDF"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleSendWhatsAppInvoice(activeInvoiceOrder)}
+                  className="rounded-lg border border-emerald-500/40 bg-emerald-600/20 px-3.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-600/30"
+                >
+                  WhatsApp
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveInvoiceOrder(null)}
+                  className="rounded-lg border border-white/20 px-3 py-2 text-xs text-gray-200 hover:bg-white/10"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-gray-100 p-4 print:bg-transparent print:p-0">
+              <ReceiptDocument
+                id="orders-invoice-preview"
+                receipt={activeReceipt}
+                paperWidth={invoicePaperWidth}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

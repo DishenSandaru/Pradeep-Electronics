@@ -8,8 +8,27 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-inter);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Storefront palette. Plain hex on purpose: html2canvas cannot parse oklch(). */
+@theme {
+  --color-night: #0a0a0b;
+  --color-deep: #0f0f12;
+  --color-umber: #14120f;
+  --color-panel: #171618;
+  --color-raised: #242225;
+  --color-line: #35312b;
+  --color-snow: #faf6f0;
+  --color-mist: #c4bbae;
+  --color-dim: #9c9285;
+  --color-gold: #c8922a;
+  --color-gold-light: #e0b45c;
+  --color-ok: #86d9a8;
+  --color-warn: #f0c674;
+  --color-bad: #ffa79c;
+  --color-info: #d8cbb8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,4 +42,273 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/*
+ * Storefront only. Everything below is scoped to .storefront or prefixed sf-,
+ * so admin, POS and receipt/PDF output are unaffected.
+ */
+html:has(.storefront) {
+  background: #0a0a0b;
+  color-scheme: dark;
+  scroll-behavior: smooth;
+  scroll-padding-top: 6rem;
+}
+
+html:has(.sf-drawer[open]) {
+  overflow: hidden;
+}
+
+@layer components {
+  .storefront {
+    background: #0a0a0b;
+    color: #faf6f0;
+    font-family: var(--font-inter), Arial, Helvetica, sans-serif;
+  }
+
+  .storefront ::selection {
+    background: #c8922a;
+    color: #0a0a0b;
+  }
+
+  .storefront :focus-visible {
+    outline: 2px solid #e0b45c;
+    outline-offset: 3px;
+  }
+
+  .sf-display {
+    font-family: var(--font-cormorant), Georgia, "Times New Roman", serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .sf-price {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .sf-card {
+    border: 1px solid #35312b;
+    border-radius: 0;
+    background: #171618;
+  }
+
+  /* Hairline between page sections: 1px Champagne Gold at 20%. */
+  .sf-rule {
+    border-top: 1px solid rgba(200, 146, 42, 0.2);
+  }
+
+  /* Section numbering (01, 02, 03). Counts only the sections that render. */
+  .storefront main {
+    counter-reset: sf-section;
+  }
+
+  .sf-index {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    counter-increment: sf-section;
+  }
+
+  .sf-index::before {
+    content: counter(sf-section, decimal-leading-zero);
+    color: #c8922a;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+  }
+
+  .sf-index::after {
+    content: "";
+    order: -1;
+    width: 2rem;
+    height: 1px;
+    background: rgba(200, 146, 42, 0.4);
+  }
+
+  .sf-product {
+    border-color: rgba(200, 146, 42, 0.2);
+    transition: border-color 300ms ease, transform 300ms ease;
+  }
+
+  .sf-product:hover,
+  .sf-product:focus-within {
+    border-color: rgba(200, 146, 42, 0.7);
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sf-product:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  .sf-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.625rem 1.25rem;
+    border: 1px solid transparent;
+    border-radius: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 160ms, border-color 160ms, color 160ms;
+  }
+
+  .sf-btn:disabled {
+    cursor: not-allowed;
+  }
+
+  .sf-btn-gold {
+    background: #c8922a;
+    color: #0a0a0b;
+  }
+
+  .sf-btn-gold:hover {
+    background: #e0b45c;
+  }
+
+  .sf-btn-gold:disabled {
+    background: #242225;
+    color: #c4bbae;
+  }
+
+  .sf-btn-line {
+    border-color: #6b6253;
+    color: #faf6f0;
+  }
+
+  .sf-btn-line:hover {
+    border-color: #c8922a;
+    color: #e0b45c;
+  }
+
+  .sf-input {
+    width: 100%;
+    min-height: 2.875rem;
+    padding: 0.6875rem 1rem;
+    border: 1px solid #6b6253;
+    border-radius: 0;
+    background: #0f0f12;
+    color: #faf6f0;
+    /* 16px stops iOS zooming the page when a field is focused */
+    font-size: 1rem;
+    transition: border-color 160ms, box-shadow 160ms;
+  }
+
+  .sf-input::placeholder {
+    color: #9c9285;
+  }
+
+  .storefront .sf-input:focus {
+    outline: none;
+    border-color: #c8922a;
+    box-shadow: 0 0 0 3px rgba(200, 146, 42, 0.22);
+  }
+
+  .sf-input:user-invalid {
+    border-color: #ffa79c;
+  }
+
+  .sf-notice {
+    border: 1px solid rgba(240, 198, 116, 0.35);
+    border-radius: 0;
+    background: rgba(240, 198, 116, 0.08);
+  }
+
+  .sf-notice-bad {
+    border-color: rgba(255, 167, 156, 0.4);
+    background: rgba(255, 167, 156, 0.08);
+  }
+
+  .sf-notice-ok {
+    border-color: rgba(134, 217, 168, 0.35);
+    background: rgba(134, 217, 168, 0.08);
+  }
+
+  /* Selectable delivery / payment options */
+  .sf-option {
+    cursor: pointer;
+    border: 1px solid #6b6253;
+    border-radius: 0;
+    padding: 1rem;
+    transition: border-color 160ms, background-color 160ms;
+  }
+
+  .sf-option:hover {
+    border-color: #c4bbae;
+  }
+
+  .sf-option:has(:checked) {
+    border-color: #c8922a;
+    background: rgba(200, 146, 42, 0.08);
+  }
+
+  .sf-skeleton {
+    border-radius: 0;
+    background: #242225;
+    animation: sf-pulse 1.6s ease-in-out infinite;
+  }
+
+  .sf-glow {
+    background: radial-gradient(
+        60rem 34rem at 82% 0%,
+        rgba(200, 146, 42, 0.11),
+        rgba(200, 146, 42, 0) 70%
+      ),
+      linear-gradient(180deg, #0f0f12 0%, #0a0a0b 100%);
+  }
+
+  .sf-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(27rem, 100vw);
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-left: 1px solid #35312b;
+    background: #0f0f12;
+    color: #faf6f0;
+  }
+
+  .sf-drawer[open] {
+    display: flex;
+    flex-direction: column;
+    animation: sf-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sf-drawer::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+
+@keyframes sf-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes sf-slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.storefront) {
+    scroll-behavior: auto;
+  }
+
+  .storefront *,
+  .storefront *::before,
+  .storefront *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

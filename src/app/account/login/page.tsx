@@ -2,6 +2,7 @@
 "use client";
 
 import Link from "next/link";
+import StoreShell from "@/components/storefront/StoreShell";
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -66,72 +67,61 @@ export default function CustomerLoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#071426] px-5 py-12 text-white">
+    <StoreShell>
+      <div className="sf-glow flex justify-center px-4 py-14 sm:py-20">
 
       <div className="w-full max-w-md">
 
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-block">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#D5A84B] text-2xl font-bold text-[#071426]">
-              PR
-            </div>
-
-            <h1 className="mt-5 text-xl font-bold">
-              PRADEEP RADIO ELECTRONICS
-            </h1>
-
-            <p className="mt-1 text-xs text-gray-400">
-              & SASANDI ENTERPRISES
-            </p>
-          </Link>
-
-          <h2 className="mt-7 text-2xl font-bold">
+          <h1 className="sf-display text-3xl">
             Customer Login
-          </h2>
+          </h1>
 
-          <p className="mt-2 text-sm text-gray-400">
+          <p className="mt-2 text-sm text-dim">
             Sign in to access your customer account.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#10233B] p-7 sm:p-9">
+        <div className="sf-card p-7 sm:p-9">
 
           <form onSubmit={handleLogin} className="space-y-5">
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
+              <label htmlFor="email" className="mb-2 block text-sm text-mist">
                 Email Address
               </label>
 
               <input
+                id="email"
                 required
                 type="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="Enter your email"
                 autoComplete="username"
-                className="w-full rounded-lg border border-white/10 bg-[#071426] px-4 py-3 outline-none focus:border-[#D5A84B]"
+                className="sf-input"
               />
             </div>
 
             <div>
-              <label className="mb-2 block text-sm text-gray-300">
+              <label htmlFor="password" className="mb-2 block text-sm text-mist">
                 Password
               </label>
 
               <input
+                id="password"
                 required
                 type="password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Enter your password"
                 autoComplete="current-password"
-                className="w-full rounded-lg border border-white/10 bg-[#071426] px-4 py-3 outline-none focus:border-[#D5A84B]"
+                className="sf-input"
               />
             </div>
 
             {errorMessage && (
-              <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+              <div role="alert" className="sf-notice sf-notice-bad p-3 text-sm text-bad">
                 {errorMessage}
               </div>
             )}
@@ -139,18 +129,18 @@ export default function CustomerLoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-[#D5A84B] px-4 py-3 font-semibold text-[#071426] transition hover:bg-[#E6BD68] disabled:cursor-not-allowed disabled:opacity-50"
+              className="sf-btn sf-btn-gold w-full"
             >
               {loading ? "Signing In..." : "Sign In"}
             </button>
 
           </form>
 
-          <p className="mt-7 text-center text-sm text-gray-400">
-            Don't have an account?{" "}
+          <p className="mt-7 text-center text-sm text-dim">
+            Don&apos;t have an account?{" "}
             <Link
               href="/account/register"
-              className="font-semibold text-[#D5A84B] hover:underline"
+              className="font-semibold text-gold-light hover:underline"
             >
               Create Account
             </Link>
@@ -161,13 +151,14 @@ export default function CustomerLoginPage() {
         <div className="mt-6 text-center">
           <Link
             href="/admin/login"
-            className="text-xs text-gray-500 hover:text-[#D5A84B]"
+            className="text-xs text-mist hover:text-gold-light"
           >
             Business Admin Login
           </Link>
         </div>
 
       </div>
-    </main>
+      </div>
+    </StoreShell>
   );
 }
