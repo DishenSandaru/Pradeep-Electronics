@@ -19,12 +19,14 @@ export default function ProductCard({
   category,
   inStock,
   editorial = false,
+  shopLayout = false,
 }: {
   product: ProductCardData;
   image: string | undefined;
   category: string;
   inStock: boolean;
   editorial?: boolean;
+  shopLayout?: boolean;
 }) {
   const purchasable = product.pricing_mode === "fixed" && product.price !== null;
 
@@ -32,6 +34,10 @@ export default function ProductCard({
     <article
       className={`sf-card sf-product group flex flex-col overflow-hidden rounded-lg ${
         editorial ? "bg-night" : ""
+      } ${
+        shopLayout
+          ? "min-h-[32rem] lg:min-h-[30rem] xl:min-h-[29rem]"
+          : ""
       }`}
     >
       <Link
@@ -118,10 +124,21 @@ export default function ProductCard({
   );
 }
 
-export function ProductCardSkeleton() {
+export function ProductCardSkeleton({
+  shopLayout = false,
+}: {
+  shopLayout?: boolean;
+}) {
   return (
-    <div className="sf-card overflow-hidden rounded-lg" aria-hidden="true">
-      <div className="sf-skeleton aspect-[4/3] rounded-md" />
+    <div
+      className={`sf-card overflow-hidden rounded-lg ${
+        shopLayout
+          ? "min-h-[32rem] lg:min-h-[30rem] xl:min-h-[29rem]"
+          : ""
+      }`}
+      aria-hidden="true"
+    >
+      <div className="sf-skeleton aspect-[4/3] rounded-md !bg-[#f3ece0]" />
       <div className="space-y-3 p-4 sm:p-5">
         <div className="sf-skeleton h-3 w-1/2" />
         <div className="sf-skeleton h-5 w-4/5" />

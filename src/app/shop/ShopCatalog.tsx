@@ -255,7 +255,7 @@ export default function ShopCatalog({
             <div className="sf-rule bg-night">
                 <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24 lg:px-8">
                     <div className="mb-6 flex items-center justify-between gap-4">
-                        <p aria-live="polite" className="text-sm text-mist">
+                        <p aria-live="polite" className="min-w-0 text-sm text-mist">
                             {loading ? (
                                 "Loading products..."
                             ) : (
@@ -272,12 +272,12 @@ export default function ShopCatalog({
                             aria-label="Sort products"
                             value={sortOrder}
                             onChange={(event) => setSortOrder(event.target.value)}
-                            className="sf-input !w-auto !rounded-none min-w-0 !text-sm"
+                            className="sf-input !w-auto !max-w-[55%] !rounded-none min-w-0 !bg-night !text-sm !text-snow"
                         >
-                            <option value="newest">Newest First</option>
-                            <option value="name">Name A – Z</option>
-                            <option value="price-low">Price: Low to High</option>
-                            <option value="price-high">Price: High to Low</option>
+                            <option className="bg-night text-snow" value="newest">Newest First</option>
+                            <option className="bg-night text-snow" value="name">Name A – Z</option>
+                            <option className="bg-night text-snow" value="price-low">Price: Low to High</option>
+                            <option className="bg-night text-snow" value="price-high">Price: High to Low</option>
                         </select>
                     </div>
 
@@ -292,7 +292,7 @@ export default function ShopCatalog({
                     ) : loading ? (
                         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             {Array.from({ length: 8 }).map((_, index) => (
-                                <ProductCardSkeleton key={index} />
+                                <ProductCardSkeleton key={index} shopLayout />
                             ))}
                         </div>
                     ) : filteredProducts.length === 0 ? (
@@ -329,6 +329,7 @@ export default function ShopCatalog({
                                         "Electronics"
                                     }
                                     inStock={availability[product.id] ?? false}
+                                    shopLayout
                                 />
                             ))}
                         </div>
