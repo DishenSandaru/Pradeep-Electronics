@@ -1,7 +1,13 @@
-
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+
+const ALLOWED_NEXT_PATHS = new Set([
+  "/account",
+  "/checkout",
+  "/account/reset-password",
+  "/admin/accept-invite",
+]);
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -11,14 +17,18 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
 
   const isInvite = type === "invite";
+  const isRecovery = type === "recovery";
 
-  // Only allow known internal destinations.
   const requestedNext = searchParams.get("next");
 
-  const next =
-    requestedNext === "/admin/accept-invite" || isInvite
-      ? "/admin/accept-invite"
-      : "/account";
+  let next = "/account";
+  if (isInvite || requestedNext === "/admin/accept-invite") {
+    next = "/admin/accept-invite";
+  } else if (isRecovery) {
+    next = "/account/reset-password";
+  } else if (requestedNext && ALLOWED_NEXT_PATHS.has(requestedNext)) {
+    next = requestedNext;
+  }
 
   const errorDestination = isInvite
     ? "/admin/login?inviteError=expired"
@@ -28,15 +38,13 @@ export async function GET(request: NextRequest) {
 
   let verificationError: Error | null = null;
 
-  // PKCE confirmation flow using an authorization code.
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     verificationError = error;
   } else if (
     tokenHash &&
-    (type === "email" || type === "invite")
+    (type === "email" || type === "invite" || type === "recovery")
   ) {
-    // Token-hash confirmation flow.
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
       type: type as EmailOtpType,

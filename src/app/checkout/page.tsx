@@ -82,7 +82,7 @@ export default function CheckoutPage() {
       } = await supabase.auth.getUser();
 
       if (!user) {
-        router.replace("/login?next=/checkout");
+        router.replace("/account/login?next=/checkout");
         return;
       }
 
@@ -171,7 +171,7 @@ export default function CheckoutPage() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.replace("/login?next=/checkout");
+      router.replace("/account/login?next=/checkout");
       return;
     }
 
@@ -241,7 +241,7 @@ export default function CheckoutPage() {
       const result = await response.json();
 
       if (response.status === 401) {
-        router.replace("/login?next=/checkout");
+        router.replace("/account/login?next=/checkout");
         return;
       }
 
