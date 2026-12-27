@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -8,17 +7,26 @@ export const dynamic = "force-dynamic";
 
 function checkOrigin(request: NextRequest) {
   const origin = request.headers.get("origin");
-  const configuredUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!origin) return false;
 
-  if (!origin || !configuredUrl) {
-    return false;
+  const allowedOrigins = new Set<string>([
+    "http://localhost:3000",
+    "https://pradeep-electronics-delta.vercel.app",
+  ]);
+
+  if (process.env.NEXT_PUBLIC_SITE_URL) {
+    try {
+      allowedOrigins.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin);
+    } catch {
+      // Ignore invalid URL
+    }
   }
 
-  try {
-    return origin === new URL(configuredUrl).origin;
-  } catch {
-    return false;
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
   }
+
+  return allowedOrigins.has(origin);
 }
 
 // GET: Return only settings customers are allowed to see.
@@ -207,10 +215,10 @@ export async function POST(request: NextRequest) {
     });
 
     const uniqueIds = new Set(
-  items.map(
-    (item: { product_id: string; quantity: number }) => item.product_id
-  )
-);
+      items.map(
+        (item: { product_id: string; quantity: number }) => item.product_id
+      )
+    );
     if (uniqueIds.size !== items.length) {
       return NextResponse.json(
         { error: "Your cart contains duplicate product entries." },
