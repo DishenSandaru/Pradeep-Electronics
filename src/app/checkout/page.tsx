@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -7,6 +6,7 @@ import StoreImage from "@/components/storefront/StoreImage";
 import StoreShell from "@/components/storefront/StoreShell";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
 import {
   clearCart,
   getCart,
@@ -76,6 +76,20 @@ export default function CheckoutPage() {
       setLoading(true);
       setItems(getCart());
 
+      const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
+      if (!user) {
+        router.replace("/login?next=/checkout");
+        return;
+      }
+
+      if (active && user.email) {
+        setCustomerEmail((prev) => prev || user.email || "");
+      }
+
       try {
         const response = await fetch("/api/checkout", {
           method: "GET",
@@ -121,7 +135,7 @@ export default function CheckoutPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   const subtotal = useMemo(
     () =>
@@ -150,6 +164,16 @@ export default function CheckoutPage() {
     event.preventDefault();
 
     setErrorMessage("");
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      router.replace("/login?next=/checkout");
+      return;
+    }
 
     if (!items.length) {
       setErrorMessage("Your shopping cart is empty.");
@@ -216,6 +240,11 @@ export default function CheckoutPage() {
 
       const result = await response.json();
 
+      if (response.status === 401) {
+        router.replace("/login?next=/checkout");
+        return;
+      }
+
       if (!response.ok) {
         throw new Error(result.error || "Your order could not be placed.");
       }
@@ -240,8 +269,8 @@ export default function CheckoutPage() {
       <StoreShell>
         <div role="status" className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <p className="text-sm text-mist">
-          Preparing secure checkout...
-        </p>
+            Preparing secure checkout...
+          </p>
           <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]" aria-hidden="true">
             <div className="sf-skeleton h-96" />
             <div className="sf-skeleton h-72" />
@@ -253,8 +282,6 @@ export default function CheckoutPage() {
 
   return (
     <StoreShell>
-
-
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
 
         {completedOrder ? (
@@ -351,7 +378,6 @@ export default function CheckoutPage() {
         ) : (
           <>
             <div className="mb-8">
-
               <h1 className="sf-display text-3xl">
                 Checkout
               </h1>
@@ -460,9 +486,7 @@ export default function CheckoutPage() {
                       <div className="mt-5 grid gap-3 sm:grid-cols-2">
 
                         {settings?.delivery_enabled && (
-                          <label
-                            className="sf-option"
-                          >
+                          <label className="sf-option">
                             <input
                               type="radio"
                               name="deliveryMethod"
@@ -483,9 +507,7 @@ export default function CheckoutPage() {
                         )}
 
                         {settings?.pickup_enabled && (
-                          <label
-                            className="sf-option"
-                          >
+                          <label className="sf-option">
                             <input
                               type="radio"
                               name="deliveryMethod"
@@ -758,8 +780,6 @@ export default function CheckoutPage() {
         )}
 
       </div>
-
-
     </StoreShell>
   );
 }
